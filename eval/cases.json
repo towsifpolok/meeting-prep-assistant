@@ -1,0 +1,17 @@
+[
+  {
+    "client_id": "C-1001",
+    "must_include": ["$412,000", "2027-03-12", "beneficiary", "long-term care", "roll", "market", "J. Patel"],
+    "expected_policy": "annual_review_checklist.md"
+  },
+  {
+    "client_id": "C-1002",
+    "must_include": ["$90,000", "$22,000", "employer", "email", "Priya", "2027-01-20"],
+    "expected_policy": "annual_review_checklist.md"
+  },
+  {
+    "client_id": "C-1003",
+    "must_include": ["medical bill", "$530,000", "Grace", "phone", "Walter", "2027-02-05"],
+    "expected_policy": "client_communication.md"
+  }
+]
