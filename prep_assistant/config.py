@@ -23,4 +23,4 @@ MIN_SEARCH_SCORE = float(os.getenv("MIN_SEARCH_SCORE", "0.05"))
 
 # Semantic scores use a different scale, so they need their own cutoff.
 # eval/compare_search.py suggests a value using the practice questions.
-MIN_SEMANTIC_SCORE = float(os.getenv("MIN_SEMANTIC_SCORE", "0.6"))
+MIN_SEMANTIC_SCORE = float(os.getenv("MIN_SEMANTIC_SCORE", "0.621"))

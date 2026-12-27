@@ -97,10 +97,16 @@ Current offline result: **3/3 cases pass**. See [eval/results_offline.md](eval/r
 I tested both searches on the same 20 questions: 6 that use the policy's own words, 9 that are reworded, and 5 the policies don't cover. A separate set of 12 practice questions chose the score cutoffs, so nothing was tuned on the test questions.
 
 <!-- search-results:start -->
-Run `python eval/compare_search.py` to fill in this table.
+| Search | Cutoff | Policy words | Reworded | Not covered | Right policy first | Total correct |
+|---|---|---|---|---|---|---|
+| Keyword, original cutoff | 0.05 | 6/6 | 1/9 | 2/5 | 7/15 | 9/20 |
+| Keyword, tuned cutoff | 0.214 | 5/6 | 0/9 | 4/5 | 5/15 | 9/20 |
+| Semantic, tuned cutoff | 0.621 | 6/6 | 6/9 | 5/5 | 10/15 | 17/20 |
 <!-- search-results:end -->
 
 Every question and result, including the misses, is in [eval/results_search.md](eval/results_search.md).
+
+**What it missed:** three reworded questions scored below the cutoff, so the search returned nothing and sent the user to the Director of Operations. The most serious was a question about a private information leak, which should have found the same-day reporting rule. I left the cutoff alone, because changing it after seeing the results would be tuning on the test.
 
 ## Error Handling and Manual Fallback
 
