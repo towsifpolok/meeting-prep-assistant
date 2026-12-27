@@ -29,7 +29,7 @@ Each policy is a markdown file in `data/knowledge_base/`. Every `## ` section be
 | Goals and Progress | Goals, Accounts | Summarized | Copied |
 | Open Items to Resolve | Open Items, Recent Activity | Summarized | Copied |
 | Suggested Agenda | Open Items | Written by AI | One line per open item, plus goals review |
-| Policy Reminders | Top 4 policy search results | Summarized | Copied |
+| Policy Reminders | Top 5 policy search results | Summarized | Copied |
 | Questions to Ask | All sections | Written by AI | Not included |
 | Verification | Fact check result | Always added | Always added |
 
