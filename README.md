@@ -13,7 +13,7 @@ Before a client review, an advisor reads through notes, account balances, open i
 | Feature | Description |
 |---|---|
 | **Meeting brief** | Summarizes a client file into a snapshot, goals, open items, a suggested agenda, and questions to ask |
-| **Policy search** | Finds the firm policies that apply to the client's situation and adds them to the brief |
+| **Policy search** | Finds the firm policies that apply by meaning, using LangChain and Gemini embeddings, with keyword search as a backup |
 | **Fact check** | Flags any dollar amount, date, or number in the brief that does not appear in the source files |
 | **Human review** | Every brief is labeled as a draft that needs advisor review |
 | **Offline fallback** | If the AI is unavailable, builds the brief by copying from the source files only |
@@ -24,7 +24,7 @@ Before a client review, an advisor reads through notes, account balances, open i
 ```mermaid
 flowchart LR
     A[Client notes .md] --> B[Loader]
-    K[Firm policies .md] --> S[TF-IDF policy search]
+    K[Firm policies .md] --> S[Policy search<br/>LangChain embeddings,<br/>keyword backup]
     B --> S
     S --> P[Prompt builder]
     B --> P
@@ -38,8 +38,8 @@ flowchart LR
 ```
 
 1. **Load:** parses the client file and policy files into sections.
-2. **Search:** uses the client's open items and recent activity to find the most relevant policy sections (TF-IDF, runs locally, no cost).
-3. **Generate:** sends the client notes and matching policies to Gemini with strict rules: use only the provided data, copy figures exactly, cite sections, no investment advice.
+2. **Search:** uses the client's open items and recent activity to find the most relevant policy sections by meaning, using Gemini embeddings in a LangChain vector store. If Gemini is unavailable, it switches to keyword search (TF-IDF), which runs locally.
+3. **Generate:** sends the client notes and matching policies to Gemini through a LangChain chain with strict rules: use only the provided data, copy figures exactly, cite sections, no investment advice.
 4. **Verify:** extracts every figure from the brief and checks it against the sources. Anything not found is listed as a warning.
 5. **Review:** the brief is saved to `briefs/` with a draft banner and a verification section for the advisor.
 
@@ -63,7 +63,8 @@ No API key? Everything still runs in offline mode.
 
 ```powershell
 python -m prep_assistant list                                  # list client files
-python -m prep_assistant search "withdrawal for a medical bill" # search firm policies
+python -m prep_assistant search "withdrawal for a medical bill" # search firm policies by meaning
+python -m prep_assistant search "medical bill" --offline         # keyword search only
 python -m prep_assistant brief C-1003                          # one brief (AI mode)
 python -m prep_assistant brief --all --offline                 # all briefs, no AI
 ```
@@ -73,9 +74,10 @@ See a sample: [docs/sample-brief.md](docs/sample-brief.md)
 ## Testing and Evaluation
 
 ```powershell
-python -m pytest                 # 15 unit tests, no API key needed
+python -m pytest                 # 24 unit tests, no API key needed
 python eval/run_eval.py          # score offline briefs
 python eval/run_eval.py --live   # score Gemini briefs
+python eval/compare_search.py    # keyword search vs. semantic search
 ```
 
 Unit tests cover file parsing, bad input, policy search, the fact checker, fallback behavior, and a simulated AI that invents a figure (which the fact checker must catch).
@@ -90,11 +92,22 @@ The evaluation checks three things per client and writes a results table to `eva
 
 Current offline result: **3/3 cases pass**. See [eval/results_offline.md](eval/results_offline.md).
 
+### Keyword search vs. semantic search
+
+I tested both searches on the same 20 questions: 6 that use the policy's own words, 9 that are reworded, and 5 the policies don't cover. A separate set of 12 practice questions chose the score cutoffs, so nothing was tuned on the test questions.
+
+<!-- search-results:start -->
+Run `python eval/compare_search.py` to fill in this table.
+<!-- search-results:end -->
+
+Every question and result, including the misses, is in [eval/results_search.md](eval/results_search.md).
+
 ## Error Handling and Manual Fallback
 
 | Situation | What happens |
 |---|---|
 | No API key, or `--offline` | Builds the brief from source text only |
+| Semantic search fails or hits a limit | Switches to keyword search and records it in the brief (`Policy search: keyword`) |
 | Gemini error, timeout, or empty reply | Retries with backoff, then falls back to offline mode (`mode: offline-fallback`) |
 | AI includes a figure not in the sources | Brief is still saved, with a **WARNING** listing the figure; command exits with code 1 |
 | Client file missing or badly formatted | That client is skipped with a clear error; other clients still run |
@@ -128,13 +141,14 @@ Each fix was paired with a new evaluation check, so the same problem can't retur
 - The fact check covers figures and dates, not wording. A sentence can still be misleading, which is why human review is required.
 - Citation accuracy is not checked automatically; advisor review covers it.
 - AI output varies between runs, so every required section is spelled out in the prompt and checked by the evaluation.
-- TF-IDF matches keywords, not meaning. A query that uses different words than the policy may miss it. Embeddings would improve this.
+- The search comparison uses 20 questions and 9 policy sections, so it shows a direction, not proof. A real firm would need a larger test.
+- Offline mode uses keyword search, which can miss a question that uses different words than the policy.
 - Client files must follow the section format shown in `data/clients/`.
 
 ## Project Structure
 
 ```
-prep_assistant/    app code: loader, search, llm, brief, CLI
+prep_assistant/    app code: loader, keyword and semantic search, llm, brief, CLI
 data/clients/      synthetic client notes
 data/knowledge_base/  synthetic firm policies
 tests/             unit tests
@@ -149,4 +163,4 @@ docs/              data mapping, user guide, sample brief
 
 ## Tech Stack
 
-Python, Google Gemini API (`google-genai`), scikit-learn (TF-IDF), pytest
+Python, LangChain, Google Gemini API (chat and embeddings), scikit-learn (TF-IDF), pytest

@@ -67,6 +67,7 @@ class BriefResult:
     text: str
     policies: list[SearchResult] = field(default_factory=list)
     unsupported_figures: list[str] = field(default_factory=list)
+    search_mode: str = "keyword"  # "semantic" or "keyword"
 
     @property
     def passed_fact_check(self) -> bool:
@@ -154,7 +155,8 @@ def generate_brief(client: Document, search: KnowledgeSearch, llm=None) -> Brief
         body = extractive_brief(client, policies)
 
     unsupported = find_unsupported_figures(body, source_text)
-    return BriefResult(client.doc_id, mode, body, policies, unsupported)
+    search_mode = getattr(search, "mode", "keyword")
+    return BriefResult(client.doc_id, mode, body, policies, unsupported, search_mode)
 
 
 def render(result: BriefResult) -> str:
@@ -173,6 +175,7 @@ def render(result: BriefResult) -> str:
         "## Verification",
         f"- Generated: {datetime.now():%Y-%m-%d %H:%M}\n"
         f"- Mode: {result.mode}\n"
+        f"- Policy search: {result.search_mode}\n"
         f"- Policy sources: {sources}\n"
         f"- Fact check: {check}",
     ]) + "\n"

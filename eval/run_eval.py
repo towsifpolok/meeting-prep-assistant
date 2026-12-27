@@ -22,7 +22,7 @@ from prep_assistant import config  # noqa: E402
 from prep_assistant.brief import generate_brief  # noqa: E402
 from prep_assistant.llm import get_client  # noqa: E402
 from prep_assistant.loader import load_chunks, load_client  # noqa: E402
-from prep_assistant.search import KnowledgeSearch  # noqa: E402
+from prep_assistant.semantic_search import get_search  # noqa: E402
 
 HERE = Path(__file__).resolve().parent
 
@@ -33,7 +33,7 @@ def main() -> int:
     args = parser.parse_args()
 
     cases = json.loads((HERE / "cases.json").read_text(encoding="utf-8"))
-    search = KnowledgeSearch(load_chunks(config.KB_DIR))
+    search = get_search(load_chunks(config.KB_DIR), offline=not args.live)
     llm = get_client(offline=not args.live)
 
     rows, passed = [], 0
@@ -56,6 +56,7 @@ def main() -> int:
         f"# Evaluation Results ({datetime.now():%Y-%m-%d %H:%M})",
         "",
         f"Mode: {'live (Gemini ' + config.GEMINI_MODEL + ')' if args.live else 'offline'}",
+        f"Policy search: {search.mode}",
         f"Overall: {passed}/{len(cases)} cases passed",
         "",
         "| Client | Mode | Required facts | Fact check | Policy retrieval | Result |",

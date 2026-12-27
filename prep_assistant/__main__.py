@@ -15,7 +15,7 @@ from . import config
 from .brief import generate_brief, render
 from .llm import get_client
 from .loader import DocumentError, list_clients, load_chunks, load_client
-from .search import KnowledgeSearch
+from .semantic_search import get_search
 
 
 def cmd_list(_args) -> int:
@@ -25,8 +25,9 @@ def cmd_list(_args) -> int:
 
 
 def cmd_search(args) -> int:
-    search = KnowledgeSearch(load_chunks(config.KB_DIR))
-    results = search.search(args.query, top_k=args.top, min_score=config.MIN_SEARCH_SCORE)
+    search = get_search(load_chunks(config.KB_DIR), offline=args.offline)
+    results = search.search(args.query, top_k=args.top)
+    print(f"Search mode: {search.mode}\n")
     if not results:
         print("No relevant policy found. Check with the Director of Operations.")
         return 1
@@ -41,7 +42,7 @@ def cmd_brief(args) -> int:
         print("Give a client ID or use --all.", file=sys.stderr)
         return 2
 
-    search = KnowledgeSearch(load_chunks(config.KB_DIR))
+    search = get_search(load_chunks(config.KB_DIR), offline=args.offline)
     llm = get_client(offline=args.offline)
     config.OUTPUT_DIR.mkdir(parents=True, exist_ok=True)
 
@@ -72,6 +73,7 @@ def main() -> int:
     p_search = sub.add_parser("search", help="Search firm policies")
     p_search.add_argument("query")
     p_search.add_argument("--top", type=int, default=3)
+    p_search.add_argument("--offline", action="store_true", help="Use keyword search only")
     p_search.set_defaults(func=cmd_search)
 
     p_brief = sub.add_parser("brief", help="Generate meeting briefs")

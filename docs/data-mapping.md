@@ -38,6 +38,6 @@ Each policy is a markdown file in `data/knowledge_base/`. Every `## ` section be
 | Dependency | Needed for | If missing |
 |---|---|---|
 | Gemini API key | AI mode | Offline mode |
-| `google-genai` package | AI mode | Offline mode |
+| `langchain-google-genai` package | AI mode | Offline mode |
 | scikit-learn | Policy search | Tool will not start |
 | Client and policy folders | Everything | Clear error message |

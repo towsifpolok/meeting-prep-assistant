@@ -1,4 +1,4 @@
-"""Gemini client with retries. Returns None on failure so callers can fall back."""
+"""Gemini client built with LangChain. Returns None on failure so callers can fall back."""
 
 import logging
 import time
@@ -10,31 +10,29 @@ log = logging.getLogger(__name__)
 
 class GeminiClient:
     def __init__(self, api_key: str, model: str):
-        from google import genai  # imported here so offline mode works without the SDK
-        from google.genai import types
+        # Imported here so offline mode works without loading the Gemini package.
+        from langchain_core.output_parsers import StrOutputParser
+        from langchain_google_genai import ChatGoogleGenerativeAI
 
-        self._types = types
-        self.client = genai.Client(
+        llm = ChatGoogleGenerativeAI(
+            model=model,
             api_key=api_key,
-            http_options=types.HttpOptions(timeout=config.LLM_TIMEOUT_SECONDS * 1000),
+            timeout=config.LLM_TIMEOUT_SECONDS,
+            max_retries=1,  # retries are handled below, so don't retry twice
         )
-        self.model = model
+        self.chain = llm | StrOutputParser()  # send the prompt, get plain text back
 
     def generate(self, prompt: str) -> str | None:
         for attempt in range(1, config.LLM_MAX_RETRIES + 2):
             try:
-                response = self.client.models.generate_content(
-                    model=self.model,
-                    contents=prompt,
-                    config=self._types.GenerateContentConfig(temperature=0.2),
-                )
-                text = (response.text or "").strip()
+                text = (self.chain.invoke(prompt) or "").strip()
                 if text:
                     return text
                 log.warning("Empty response from model (attempt %d)", attempt)
             except Exception as exc:  # network, quota, auth, safety block
                 log.warning("Gemini call failed (attempt %d): %s", attempt, exc)
-            time.sleep(min(2 ** attempt, 8))
+            if attempt <= config.LLM_MAX_RETRIES:
+                time.sleep(min(2 ** attempt, 8))
         return None
 
 
